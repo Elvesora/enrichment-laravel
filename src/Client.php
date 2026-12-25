@@ -21,7 +21,7 @@ use Psr\Http\Message\ResponseInterface;
 use SensitiveParameterValue;
 
 final class Client implements EnrichmentClientInterface {
-    public const DEFAULT_BASE_URL = 'https://enrichment.elvesora.com/api/v1';
+    public const DEFAULT_BASE_URL = 'https://www.elvesora.com/api/v1';
 
     public const ENRICHMENT_PATH = '/enrichment/company';
 

@@ -1,5 +1,7 @@
 # Elvesora Enrichment for Laravel
 
+**Upgrading to 2.0.0.** The API moved to `https://www.elvesora.com`. Remove any old base URL override. `limit`, `used` and `remaining` in `CreditMetadata` and the result `message` are now nullable. The API returns the charge of the request and the period, but no longer returns balances.
+
 Self-contained Laravel 12 and 13 client for the [Elvesora Company Enrichment API](https://www.elvesora.com/products/data-enrichment), with auto-discovery, dependency injection, a namespaced facade, immutable results and credit metadata, typed exceptions, idempotency support, and publishable configuration.
 
 This is a client-only package. By default, it performs one outbound HTTPS request to the Enrichment API for each call. It does not require a database, Redis, a cache, queues, workers, migrations, or package-owned server infrastructure; API-side enrichment, credit accounting, and idempotency storage remain the responsibility of the Elvesora service.
@@ -34,7 +36,7 @@ ELVESORA_ENRICHMENT_API_KEY=your-api-key
 Optional settings:
 
 ```dotenv
-ELVESORA_ENRICHMENT_BASE_URL=https://enrichment.elvesora.com/api/v1
+ELVESORA_ENRICHMENT_BASE_URL=https://www.elvesora.com/api/v1
 ELVESORA_ENRICHMENT_TIMEOUT=130
 ELVESORA_ENRICHMENT_CONNECT_TIMEOUT=10
 ELVESORA_ENRICHMENT_USER_AGENT=My-Laravel-App/1.0
@@ -88,7 +90,7 @@ $result = Enrichment::enrich(
 );
 
 echo $result->data['company_name'] ?? $result->domain;
-echo $result->credits->remaining;
+echo $result->credits->consumedByRequest;
 ```
 
 The facade is namespaced and is not registered as a global Laravel alias.
@@ -110,7 +112,7 @@ The facade is namespaced and is not registered as a global Laravel alias.
 
 ## Idempotency
 
-The optional idempotency key is sent as `Idempotency-Key`. Responses are retained by the API for 24 hours. Reusing a key with the same domain returns the retained response without consuming another credit. Reusing it with a different domain throws `IdempotencyConflictException` and exposes `idempotencyStatus === 'conflict'`.
+The optional idempotency key is sent as `Idempotency-Key`. Responses are retained by the API for 24 hours. Reusing a key with the same domain returns the retained response without consuming another 15 credits. Reusing it with a different domain throws `IdempotencyConflictException` and exposes `idempotencyStatus === 'conflict'`.
 
 Domains and idempotency keys must be valid UTF-8. They are trimmed and limited to 255 characters. An empty optional key is omitted. Invalid local values are rejected before an HTTP request and consume no credit.
 
@@ -144,7 +146,7 @@ try {
 | `AuthenticationException` | The response has `result_type: UNAUTHORIZED`, or is a bare HTTP 401 response. |
 | `IdempotencyConflictException` | The response has `result_type: IDEMPOTENCY_KEY_CONFLICT`, or is a bare HTTP 409 response. |
 | `ValidationException` | The response has `result_type: VALIDATION_ERROR`, or is a bare HTTP 422 response. Use `errors()` for field-level messages. |
-| `UsageLimitException` | The response has `result_type: LIMIT_EXCEEDED`, or is a bare HTTP 429 response. Use `limit()` and `remaining()` for credit metadata. |
+| `UsageLimitException` | The response has `result_type: LIMIT_EXCEEDED`, or is a bare HTTP 429 response. The team does not have enough credits. `limit()` and `remaining()` return null when the API does not send them. |
 | `ApiException` | The API returns another non-success response, including non-chargeable HTTP 400 outcomes and `UPSTREAM_ERROR`. |
 | `InvalidResponseException` | The API response is malformed JSON, is not a JSON object, has an invalid idempotency header, or violates the successful result contract. |
 | `TransportException` | The HTTP client cannot complete the request because of a connection, DNS, TLS, or similar transport failure. |
@@ -153,7 +155,7 @@ All package API exceptions extend `Elvesora\Enrichment\Laravel\Exception\Enrichm
 
 Exception selection follows `result_type` before HTTP status. For example, an upstream failure preserved as HTTP 422 with `result_type: UPSTREAM_ERROR` remains an `ApiException`, not a local request-validation exception. An upstream `429` is a retryable `ApiException`; an account-level `LIMIT_EXCEEDED` response remains a non-retryable `UsageLimitException`.
 
-The client does not retry automatically. A successful `ENRICHED` response normally consumes one credit; an idempotent replay reports `consumedByRequest === 0`. Non-chargeable HTTP 400 outcomes, conflicts, local validation failures, exhausted-credit responses, and server failures do not consume an enrichment credit according to the API response metadata. Use explicit retry policy in your application and reuse the same idempotency key for a retry of the same logical request.
+The client does not retry automatically. A successful `ENRICHED` response normally costs 15 credits; an idempotent replay reports `consumedByRequest === 0`. Non-chargeable HTTP 400 outcomes, conflicts, local validation failures, exhausted-credit responses, and server failures do not consume an enrichment credit according to the API response metadata. Use explicit retry policy in your application and reuse the same idempotency key for a retry of the same logical request.
 
 ## Testing applications
 

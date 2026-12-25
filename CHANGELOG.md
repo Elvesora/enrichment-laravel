@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [2.0.0] - Unreleased
+
+### Changed
+
+- **Breaking:** API requests go to https://www.elvesora.com. Remove any override with the old address.
+- **Breaking:** `limit`, `used` and `remaining` on `CreditMetadata` and `message` on `EnrichmentResult` are nullable. The API no longer returns balances. `consumedByRequest` is still required on success.
+
+## [1.0.0] - 2026-08-05
+
 ### Added
 
 - Self-contained Laravel 12 and 13 client for the Elvesora Company Enrichment API.

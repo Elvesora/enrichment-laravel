@@ -26,6 +26,21 @@ use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\RequestInterface;
 
 final class ClientTest extends TestCase {
+    public function testEnrichmentWithOnlyRequestCredits(): void {
+        foreach ([15, 0] as $charge) {
+            $payload = $this->enrichedResponse();
+            unset($payload['message'], $payload['limit'], $payload['remaining']);
+            $payload['credits'] = ['consumed_by_request' => $charge];
+            $result = \Elvesora\Enrichment\Laravel\EnrichmentResult::fromArray($payload, 200);
+            self::assertSame($charge, $result->credits->consumedByRequest);
+            self::assertNull($result->credits->limit);
+            self::assertNull($result->credits->used);
+            self::assertNull($result->credits->remaining);
+            self::assertNull($result->message);
+            self::assertSame($payload, $result->toArray());
+        }
+    }
+
     public function test_it_sends_the_public_api_contract_and_maps_an_enriched_result(): void {
         $history = new HistoryContainer();
         $client = $this->client([

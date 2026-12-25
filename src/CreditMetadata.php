@@ -13,9 +13,9 @@ final class CreditMetadata implements JsonSerializable {
      * @param array<string, mixed> $raw
      */
     private function __construct(
-        public readonly int $limit,
-        public readonly int $used,
-        public readonly int $remaining,
+        public readonly ?int $limit,
+        public readonly ?int $used,
+        public readonly ?int $remaining,
         public readonly int $consumedByRequest,
         public readonly ?string $periodStartedAt,
         public readonly ?string $periodEndsAt,
@@ -27,9 +27,9 @@ final class CreditMetadata implements JsonSerializable {
      * @param array<string, mixed> $data
      */
     public static function fromArray(array $data): self {
-        $limit = self::nonNegativeInteger($data, 'limit');
-        $used = self::nonNegativeInteger($data, 'used');
-        $remaining = self::nonNegativeInteger($data, 'remaining');
+        $limit = array_key_exists('limit', $data) ? self::nonNegativeInteger($data, 'limit') : null;
+        $used = array_key_exists('used', $data) ? self::nonNegativeInteger($data, 'used') : null;
+        $remaining = array_key_exists('remaining', $data) ? self::nonNegativeInteger($data, 'remaining') : null;
         $consumedByRequest = self::nonNegativeInteger($data, 'consumed_by_request');
 
         return new self(

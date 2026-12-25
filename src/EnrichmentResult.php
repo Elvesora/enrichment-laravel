@@ -18,7 +18,7 @@ final class EnrichmentResult implements JsonSerializable {
     private function __construct(
         public readonly bool $success,
         public readonly string $resultType,
-        public readonly string $message,
+        public readonly ?string $message,
         public readonly array $data,
         public readonly ?string $domain,
         public readonly CreditMetadata $credits,
@@ -55,7 +55,9 @@ final class EnrichmentResult implements JsonSerializable {
             throw self::invalid('A successful enrichment response must contain result_type=ENRICHED.', $statusCode, $payload, $idempotencyStatus);
         }
 
-        $message = self::requiredString($payload, 'message', $statusCode, $idempotencyStatus);
+        $message = array_key_exists('message', $payload)
+            ? self::requiredString($payload, 'message', $statusCode, $idempotencyStatus)
+            : null;
 
         $data = $payload['data'] ?? [];
         if (!is_array($data) || (array_is_list($data) && $data !== [])) {
@@ -166,12 +168,7 @@ final class EnrichmentResult implements JsonSerializable {
     ): void {
         foreach (['remaining', 'limit'] as $key) {
             if (!array_key_exists($key, $payload)) {
-                throw self::invalid(
-                    sprintf('A successful enrichment response must contain the "%s" credit alias.', $key),
-                    $statusCode,
-                    $payload,
-                    $idempotencyStatus,
-                );
+                continue;
             }
 
             $value = $payload[$key];
